@@ -58,7 +58,7 @@ const Crud = () => {
     const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
     const [refreshCount, setRefreshCount] = useState(0);
     const toast = useRef<Toast>(null);
-    const dt = useRef<DataTable<Demo.Product>>(null);
+    const dt = useRef<any>(null);
 
     const categories = ['Accessories', 'Clothing', 'Electronics', 'Fitness'];
     const inventoryStatuses = ['INSTOCK', 'LOWSTOCK', 'OUTOFSTOCK'];
