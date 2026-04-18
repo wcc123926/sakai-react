@@ -2,7 +2,7 @@
 'use client';
 import { Button } from 'primereact/button';
 import { Column } from 'primereact/column';
-import { DataTable, DataTableFilterMeta } from 'primereact/datatable';
+import { DataTable } from 'primereact/datatable';
 import { Dialog } from 'primereact/dialog';
 import { Dropdown } from 'primereact/dropdown';
 import { FileUpload } from 'primereact/fileupload';
@@ -17,8 +17,6 @@ import { Skeleton } from 'primereact/skeleton';
 import { Tag } from 'primereact/tag';
 import { Toast } from 'primereact/toast';
 import { Toolbar } from 'primereact/toolbar';
-import { Checkbox } from 'primereact/checkbox';
-import { Divider } from 'primereact/divider';
 import { Badge } from 'primereact/badge';
 import { classNames } from 'primereact/utils';
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
@@ -48,15 +46,13 @@ const Crud = () => {
     const [submitted, setSubmitted] = useState(false);
     const [globalFilter, setGlobalFilter] = useState('');
     const [loading, setLoading] = useState(true);
-    const [filters, setFilters] = useState<DataTableFilterMeta>({});
+    const [filters, setFilters] = useState<any>({});
     const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
     const [selectedStatuses, setSelectedStatuses] = useState<string[]>([]);
     const [priceRange, setPriceRange] = useState<number | null>(null);
-    const [ratingFilter, setRatingFilter] = useState<number | null>(null);
     const [quantityFilter, setQuantityFilter] = useState<string | null>(null);
     const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
     const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
-    const [refreshCount, setRefreshCount] = useState(0);
     const toast = useRef<Toast>(null);
     const dt = useRef<any>(null);
 
@@ -69,14 +65,6 @@ const Crud = () => {
         { label: 'Under $200', value: 200 },
         { label: 'Under $500', value: 500 }
     ];
-    const ratingOptions = [
-        { label: 'All Ratings', value: null },
-        { label: '5 Stars', value: 5 },
-        { label: '4 Stars & Up', value: 4 },
-        { label: '3 Stars & Up', value: 3 },
-        { label: '2 Stars & Up', value: 2 },
-        { label: '1 Star & Up', value: 1 }
-    ];
     const quantityOptions = [
         { label: 'All Quantities', value: null },
         { label: 'In Stock (Qty > 0)', value: 'instock' },
@@ -84,19 +72,10 @@ const Crud = () => {
         { label: 'Out of Stock (Qty = 0)', value: 'out' }
     ];
 
-    const quickFilters = [
-        { label: 'All Products', value: 'all', icon: 'pi pi-box' },
-        { label: 'In Stock', value: 'instock', icon: 'pi pi-check-circle' },
-        { label: 'Low Stock', value: 'lowstock', icon: 'pi pi-exclamation-triangle' },
-        { label: 'Out of Stock', value: 'outofstock', icon: 'pi pi-times-circle' }
-    ];
-
-    const [activeQuickFilter, setActiveQuickFilter] = useState<string>('all');
-
     useEffect(() => {
         initFilters();
         loadProducts();
-    }, [refreshCount]);
+    }, []);
 
     const loadProducts = useCallback(() => {
         setLoading(true);
@@ -169,10 +148,6 @@ const Crud = () => {
             filtered = filtered.filter((p) => (p.price || 0) <= priceRange);
         }
         
-        if (ratingFilter !== null) {
-            filtered = filtered.filter((p) => (p.rating || 0) >= ratingFilter);
-        }
-        
         if (quantityFilter) {
             switch (quantityFilter) {
                 case 'instock':
@@ -187,22 +162,8 @@ const Crud = () => {
             }
         }
         
-        if (activeQuickFilter !== 'all') {
-            switch (activeQuickFilter) {
-                case 'instock':
-                    filtered = filtered.filter((p) => p.inventoryStatus === 'INSTOCK');
-                    break;
-                case 'lowstock':
-                    filtered = filtered.filter((p) => p.inventoryStatus === 'LOWSTOCK');
-                    break;
-                case 'outofstock':
-                    filtered = filtered.filter((p) => p.inventoryStatus === 'OUTOFSTOCK');
-                    break;
-            }
-        }
-        
         return filtered;
-    }, [products, globalFilter, selectedCategories, selectedStatuses, priceRange, ratingFilter, quantityFilter, activeQuickFilter]);
+    }, [products, globalFilter, selectedCategories, selectedStatuses, priceRange, quantityFilter]);
 
     const filteredCount = useMemo(() => {
         if (loading) return 0;
@@ -255,14 +216,20 @@ const Crud = () => {
         setSelectedStatuses([]);
         setPriceRange(null);
         setGlobalFilter('');
-        setRatingFilter(null);
         setQuantityFilter(null);
-        setActiveQuickFilter('all');
         initFilters();
     };
 
     const hasActiveFilters = selectedCategories.length > 0 || selectedStatuses.length > 0 || priceRange !== null || 
-                           ratingFilter !== null || quantityFilter !== null || activeQuickFilter !== 'all';
+                           quantityFilter !== null;
+
+    const filterByStatus = (status: string | null) => {
+        if (status === null) {
+            setSelectedStatuses([]);
+        } else {
+            setSelectedStatuses([status]);
+        }
+    };
 
     const openNew = () => {
         setProduct(emptyProduct);
@@ -428,7 +395,7 @@ const Crud = () => {
                     label="Refresh" 
                     icon="pi pi-refresh" 
                     className="mr-2" 
-                    onClick={() => setRefreshCount(prev => prev + 1)}
+                    onClick={loadProducts}
                     loading={loading}
                     text
                 />
@@ -536,12 +503,6 @@ const Crud = () => {
         return (
             <>
                 <div className="flex align-items-center justify-content-center gap-1">
-                    <Button icon="pi pi-eye" rounded severity="info" className="mr-1" onClick={() => toast.current?.show({
-                        severity: 'info',
-                        summary: 'View Product',
-                        detail: `Viewing ${rowData.name}`,
-                        life: 2000
-                    })} tooltip="View" tooltipOptions={{ position: 'top' }} />
                     <Button icon="pi pi-pencil" rounded severity="success" className="mr-1" onClick={() => editProduct(rowData)} tooltip="Edit" tooltipOptions={{ position: 'top' }} />
                     <Button icon="pi pi-trash" rounded severity="warning" onClick={() => confirmDeleteProduct(rowData)} tooltip="Delete" tooltipOptions={{ position: 'top' }} />
                 </div>
@@ -633,7 +594,7 @@ const Crud = () => {
         );
     };
 
-    const statsCardTemplate = (title: string, value: number, icon: string, bgColor: string, iconColor: string, trend?: string, trendColor?: string) => {
+    const statsCardTemplate = (title: string, value: number, icon: string, bgColor: string, iconColor: string, statusFilter: string | null) => {
         if (loading) {
             return (
                 <div className="card mb-0">
@@ -649,13 +610,15 @@ const Crud = () => {
             );
         }
         
+        const isActive = statusFilter 
+            ? (selectedStatuses.length === 1 && selectedStatuses[0] === statusFilter)
+            : (selectedStatuses.length === 0 && !hasActiveFilters);
+        
         return (
-            <div className="card mb-0 cursor-pointer hover:shadow-3 transition-shadow" onClick={() => {
-                if (title === 'Total Products') setActiveQuickFilter('all');
-                else if (title === 'In Stock') setActiveQuickFilter('instock');
-                else if (title === 'Low Stock') setActiveQuickFilter('lowstock');
-                else if (title === 'Out of Stock') setActiveQuickFilter('outofstock');
-            }}>
+            <div 
+                className={`card mb-0 cursor-pointer transition-shadow ${isActive ? 'border-2 border-primary' : 'hover:shadow-3'}`}
+                onClick={() => filterByStatus(statusFilter)}
+            >
                 <div className="flex justify-content-between mb-3">
                     <div>
                         <span className="block text-500 font-medium mb-3">{title}</span>
@@ -665,34 +628,12 @@ const Crud = () => {
                         <i className={`pi ${icon} ${iconColor} text-xl`} />
                     </div>
                 </div>
-                {trend && (
-                    <div className={`flex align-items-center ${trendColor}`}>
-                        <i className={`pi ${trend.includes('+') ? 'pi-arrow-up' : 'pi-arrow-down'} mr-1`}></i>
-                        <span className="text-sm font-medium">{trend} since last week</span>
-                    </div>
-                )}
             </div>
         );
     };
 
     const filterTagsTemplate = () => {
-        const tags = [];
-        
-        if (activeQuickFilter !== 'all') {
-            const qf = quickFilters.find(f => f.value === activeQuickFilter);
-            tags.push(
-                <Tag
-                    key="quickfilter"
-                    value={qf?.label || activeQuickFilter}
-                    severity="info"
-                    rounded
-                    className="mr-2 mb-2"
-                    icon={qf?.icon}
-                    removable
-                    onRemove={() => setActiveQuickFilter('all')}
-                />
-            );
-        }
+        const tags: JSX.Element[] = [];
         
         selectedCategories.forEach((cat) => {
             tags.push(
@@ -738,21 +679,6 @@ const Crud = () => {
             );
         }
         
-        if (ratingFilter !== null) {
-            tags.push(
-                <Tag
-                    key="rating"
-                    value={`${ratingFilter}+ Stars`}
-                    severity="info"
-                    rounded
-                    className="mr-2 mb-2"
-                    icon="pi pi-star"
-                    removable
-                    onRemove={() => setRatingFilter(null)}
-                />
-            );
-        }
-        
         if (quantityFilter) {
             const qtyLabel = quantityOptions.find(o => o.value === quantityFilter)?.label || quantityFilter;
             tags.push(
@@ -787,45 +713,25 @@ const Crud = () => {
         return tags;
     };
 
-    const quickFilterTemplate = () => {
-        return (
-            <div className="flex flex-wrap gap-2 mb-4">
-                {quickFilters.map((filter) => (
-                    <Button
-                        key={filter.value}
-                        label={filter.label}
-                        icon={filter.icon}
-                        severity={activeQuickFilter === filter.value ? 'primary' : 'secondary'}
-                        outlined={activeQuickFilter !== filter.value}
-                        onClick={() => setActiveQuickFilter(filter.value)}
-                        className="p-button-sm"
-                    />
-                ))}
-            </div>
-        );
-    };
-
     return (
         <div className="grid crud-demo">
             <div className="col-12 lg:col-6 xl:col-3">
-                {statsCardTemplate('Total Products', stats.total, 'pi pi-box', 'bg-blue-100', 'text-blue-500', '+12%', 'text-green-500')}
+                {statsCardTemplate('Total Products', stats.total, 'pi pi-box', 'bg-blue-100', 'text-blue-500', null)}
             </div>
             <div className="col-12 lg:col-6 xl:col-3">
-                {statsCardTemplate('In Stock', stats.inStock, 'pi pi-check-circle', 'bg-green-100', 'text-green-500', '+8%', 'text-green-500')}
+                {statsCardTemplate('In Stock', stats.inStock, 'pi pi-check-circle', 'bg-green-100', 'text-green-500', 'INSTOCK')}
             </div>
             <div className="col-12 lg:col-6 xl:col-3">
-                {statsCardTemplate('Low Stock', stats.lowStock, 'pi pi-exclamation-triangle', 'bg-yellow-100', 'text-yellow-500', '-5%', 'text-red-500')}
+                {statsCardTemplate('Low Stock', stats.lowStock, 'pi pi-exclamation-triangle', 'bg-yellow-100', 'text-yellow-500', 'LOWSTOCK')}
             </div>
             <div className="col-12 lg:col-6 xl:col-3">
-                {statsCardTemplate('Out of Stock', stats.outOfStock, 'pi pi-times-circle', 'bg-red-100', 'text-red-500', '-2%', 'text-green-500')}
+                {statsCardTemplate('Out of Stock', stats.outOfStock, 'pi pi-times-circle', 'bg-red-100', 'text-red-500', 'OUTOFSTOCK')}
             </div>
 
             <div className="col-12">
                 <div className="card">
                     <Toast ref={toast} />
                     <Toolbar className="mb-4" left={leftToolbarTemplate} right={rightToolbarTemplate}></Toolbar>
-
-                    {quickFilterTemplate()}
 
                     <div className="mb-4">
                         <Button
@@ -878,17 +784,6 @@ const Crud = () => {
                                             />
                                         </div>
                                         <div className="flex flex-column">
-                                            <label className="text-sm font-medium mb-1">Rating</label>
-                                            <Dropdown
-                                                value={ratingFilter}
-                                                options={ratingOptions}
-                                                onChange={(e) => setRatingFilter(e.value)}
-                                                placeholder="All Ratings"
-                                                className="w-14rem"
-                                                showClear
-                                            />
-                                        </div>
-                                        <div className="flex flex-column">
                                             <label className="text-sm font-medium mb-1">Quantity</label>
                                             <Dropdown
                                                 value={quantityFilter}
@@ -902,28 +797,8 @@ const Crud = () => {
                                     </div>
                                 </div>
                                 
-                                <Divider className="my-3" />
-                                
-                                <div className="flex justify-content-between align-items-center">
-                                    <div className="flex align-items-center gap-3">
-                                        <div className="flex align-items-center">
-                                            <Checkbox 
-                                                inputId="showOnlyLow" 
-                                                onChange={(e) => e.checked ? setQuantityFilter('low') : setQuantityFilter(null)}
-                                                checked={quantityFilter === 'low'}
-                                            />
-                                            <label htmlFor="showOnlyLow" className="ml-2 cursor-pointer">Show only low stock items</label>
-                                        </div>
-                                        <div className="flex align-items-center">
-                                            <Checkbox 
-                                                inputId="showOnlyOutOfStock" 
-                                                onChange={(e) => e.checked ? setQuantityFilter('out') : setQuantityFilter(null)}
-                                                checked={quantityFilter === 'out'}
-                                            />
-                                            <label htmlFor="showOnlyOutOfStock" className="ml-2 cursor-pointer">Show only out of stock</label>
-                                        </div>
-                                    </div>
-                                    {hasActiveFilters && (
+                                {hasActiveFilters && (
+                                    <div className="mt-3 pt-3 border-top border-300 flex justify-content-end">
                                         <Button
                                             label="Clear All Filters"
                                             icon="pi pi-filter-slash"
@@ -931,8 +806,8 @@ const Crud = () => {
                                             severity="secondary"
                                             onClick={clearAllFilters}
                                         />
-                                    )}
-                                </div>
+                                    </div>
+                                )}
                             </div>
                         )}
                     </div>
@@ -972,7 +847,7 @@ const Crud = () => {
                         dataKey="id"
                         paginator
                         rows={10}
-                        rowsPerPageOptions={[5, 10, 25, 50]}
+                        rowsPerPageOptions={[5, 10, 25]}
                         className="datatable-responsive"
                         paginatorTemplate="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink CurrentPageReport RowsPerPageDropdown"
                         currentPageReportTemplate="Showing {first} to {last} of {totalRecords} products"
@@ -983,8 +858,6 @@ const Crud = () => {
                         responsiveLayout="scroll"
                         loading={loading}
                         rowHover
-                        sortMode="multiple"
-                        removableSort
                     >
                         <Column selectionMode="multiple" headerStyle={{ width: '4rem' }}></Column>
                         <Column field="code" header="Code" sortable body={codeBodyTemplate} headerStyle={{ minWidth: '10rem' }}></Column>
@@ -995,7 +868,7 @@ const Crud = () => {
                         <Column field="quantity" header="Qty" body={quantityBodyTemplate} sortable headerStyle={{ minWidth: '8rem' }}></Column>
                         <Column field="rating" header="Reviews" body={ratingBodyTemplate} sortable headerStyle={{ minWidth: '10rem' }}></Column>
                         <Column field="inventoryStatus" header="Status" body={statusBodyTemplate} sortable headerStyle={{ minWidth: '10rem' }}></Column>
-                        <Column body={actionBodyTemplate} headerStyle={{ minWidth: '12rem' }}></Column>
+                        <Column body={actionBodyTemplate} headerStyle={{ minWidth: '10rem' }}></Column>
                     </DataTable>
 
                     <Dialog visible={productDialog} style={{ width: '450px' }} header="Product Details" modal className="p-fluid" footer={productDialogFooter} onHide={hideDialog}>
